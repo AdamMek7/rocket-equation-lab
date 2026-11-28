@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tsiolkovsky Rocket Equation Lab</title>
+
+  <!-- Google Fonts: Inter for UI text, JetBrains Mono for crisp telemetry numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN for responsive layout and dark-space styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js via CDN for the interactive Diminishing Returns graph -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Tailwind Configuration: Custom fonts and subtle cosmic color extensions -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#050811',
+              900: '#0b1120',
+              800: '#131c31',
+              700: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom CSS for sleek range sliders, subtle starfield background, and canvas sizing -->
+  <style>
+    body {
+      background-color: #050811;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 45%);
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Range Slider Styling for cross-browser consistency */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #0b1120;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #0b1120;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    /* Ensure canvas fills its container smoothly without scrollbars */
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen antialiased overflow-x-hidden selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="border-b border-slate-800/80 bg-space-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- Inline SVG Rocket Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-400/30 flex items-center justify-center shadow-lg shadow-sky-500/10 shrink-0">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 00-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 01-2.448-2.448 14.9 14.9 0 01.06-.312m-2.24 2.39a4.493 4.493 0 00-1.757 4.306 4.493 4.493 0 004.306-1.758M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">
+            Tsiolkovsky Rocket Equation Lab
+          </h1>
+          <p class="text-xs text-slate-400">
+            Explore the "tyranny of the rocket equation," diminishing returns, and multi-stage flight.
+          </p>
+        </div>
+      </div>
+
+      <!-- Core Equation Pill -->
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm font-mono text-sky-300 self-start sm:self-auto shadow-inner">
+        <span class="text-slate-400">Formula:</span>
+        <span class="font-semibold">Δv = I<sub>sp</sub> · g<sub>0</sub> · ln(m<sub>0</sub> / m<sub>f</sub>)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN 3-PANEL DASHBOARD ==================== -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- =================================================================
+           PANEL 1 (LEFT): INTERACTIVE CONTROLS, PRESETS & STAGING
+           ================================================================= -->
+      <section class="lg:col-span-3 flex flex-col gap-5">
+        <div class="bg-space-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col gap-5 h-full">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              Rocket Parameters
+            </h2>
+            <span class="text-[11px] font-mono text-slate-400">g₀ = 9.80665 m/s²</span>
+          </div>
+
+          <!-- Real-World Engine Presets -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+              Real-World Engine Presets
+            </label>
+            <div class="grid grid-cols-2 gap-2" id="presetButtons">
+              <button type="button" data-preset="srb"
+                class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/50 hover:bg-slate-800 hover:border-sky-500/50 transition-all cursor-pointer">
+                <div class="text-xs font-semibold text-white">Solid Booster</div>
+                <div class="text-[11px] font-mono text-amber-400">~250 s Isp</div>
+              </button>
+
+              <button type="button" data-preset="raptor"
+                class="preset-btn text-left p-2.5 rounded-xl border border-sky-500/70 bg-sky-500/15 hover:bg-sky-500/20 transition-all cursor-pointer">
+                <div class="text-xs font-semibold text-white">SpaceX Raptor</div>
+                <div class="text-[11px] font-mono text-sky-300">~350 s Isp</div>
+              </button>
+
+              <button type="button" data-preset="rs25"
+                class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/50 hover:bg-slate-800 hover:border-sky-500/50 transition-all cursor-pointer">
+                <div class="text-xs font-semibold text-white">RS-25 Hydrolox</div>
+                <div class="text-[11px] font-mono text-indigo-300">~452 s Isp</div>
+              </button>
+
+              <button type="button" data-preset="ion"
+                class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/50 hover:bg-slate-800 hover:border-sky-500/50 transition-all cursor-pointer">
+                <div class="text-xs font-semibold text-white">Hall Ion Thruster</div>
+                <div class="text-[11px] font-mono text-emerald-300">~1600 s Isp</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Range Sliders -->
+          <div class="space-y-5">
+            <!-- Slider 1: Dry Mass (mf) -->
+            <div>
+              <div class="flex justify-between items-baseline mb-1.5">
+                <label for="dryMassSlider" class="text-xs font-medium text-slate-300">
+                  Dry Mass (<span class="font-mono text-sky-300">m<sub>f</sub></span>)
+                </label>
+                <span id="dryMassVal" class="font-mono text-sm font-bold text-white bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">60 t</span>
+              </div>
+              <input id="dryMassSlider" type="range" min="1" max="200" step="1" value="60" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                <span>1 t</span>
+                <span>Structure + Payload</span>
+                <span>200 t</span>
+              </div>
+            </div>
+
+            <!-- Slider 2: Propellant Mass (mp) -->
+            <div>
+              <div class="flex justify-between items-baseline mb-1.5">
+                <label for="propMassSlider" class="text-xs font-medium text-slate-300">
+                  Propellant Mass (<span class="font-mono text-amber-300">m<sub>p</sub></span>)
+                </label>
+                <span id="propMassVal" class="font-mono text-sm font-bold text-white bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">850 t</span>
+              </div>
+              <input id="propMassSlider" type="range" min="1" max="2000" step="1" value="850" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                <span>1 t</span>
+                <span>Wet Mass m₀ = m_f + m_p</span>
+                <span>2000 t</span>
+              </div>
+            </div>
+
+            <!-- Slider 3: Specific Impulse (Isp) -->
+            <div>
+              <div class="flex justify-between items-baseline mb-1.5">
+                <label for="ispSlider" class="text-xs font-medium text-slate-300">
+                  Specific Impulse (<span class="font-mono text-emerald-300">I<sub>sp</sub></span>)
+                </label>
+                <span id="ispVal" class="font-mono text-sm font-bold text-white bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">350 s</span>
+              </div>
+              <input id="ispSlider" type="range" min="150" max="3000" step="5" value="350" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                <span>150 s</span>
+                <span>Engine Efficiency</span>
+                <span>3000 s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Staging Toggle -->
+          <div class="pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Rocket Staging
+              </label>
+              <span id="stagingBonusBadge" class="text-[11px] font-mono font-semibold text-emerald-400"></span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2" id="stageButtons">
+              <button type="button" data-stages="1"
+                class="stage-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all cursor-pointer">
+                1 Stage
+              </button>
+              <button type="button" data-stages="2"
+                class="stage-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-sky-400 bg-sky-500/20 text-white shadow-md shadow-sky-500/10 transition-all cursor-pointer">
+                2 Stages
+              </button>
+              <button type="button" data-stages="3"
+                class="stage-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800 transition-all cursor-pointer">
+                3 Stages
+              </button>
+            </div>
+
+            <!-- Stage Breakdown Explanation Box -->
+            <div class="mt-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/90 text-[11px] text-slate-400 space-y-1.5">
+              <p class="leading-relaxed">
+                Shedding empty tanks mid-flight avoids accelerating dead weight. Model splits <span class="text-slate-200 font-medium">80% structural mass</span> & propellant equally across stages, keeping <span class="text-slate-200 font-medium">20% payload</span> to the end.
+              </p>
+              <div id="stageBreakdown" class="font-mono text-sky-300 pt-1 border-t border-slate-800/80 flex flex-wrap gap-x-3 gap-y-1">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Wet Mass Summary Footer -->
+          <div class="mt-auto pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+            <span class="text-slate-400">Total Liftoff Mass (<span class="font-mono">m₀</span>)</span>
+            <span id="wetMassReadout" class="font-mono font-bold text-slate-100">910 t</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           PANEL 2 (CENTER): LIVE METRICS, GRAPH & DESTINATION METER
+           ================================================================= -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Top Card: Big Live Readouts + Live Equation -->
+        <div class="bg-space-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <!-- Total Delta-v -->
+            <div class="sm:col-span-1 bg-gradient-to-br from-sky-500/15 to-indigo-500/10 border border-sky-500/30 rounded-xl p-3.5 flex flex-col justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Total Δv</span>
+              <div class="mt-1">
+                <div id="deltaVKmReadout" class="text-2xl sm:text-3xl font-extrabold font-mono text-white tracking-tight">10.89 <span class="text-sm font-normal text-sky-300">km/s</span></div>
+                <div id="deltaVMReadout" class="text-xs font-mono text-slate-400 mt-0.5">10,890 m/s</div>
+              </div>
+            </div>
+
+            <!-- Mass Ratio -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mass Ratio (m₀/m_f)</span>
+              <div class="mt-1">
+                <div id="massRatioReadout" class="text-2xl font-bold font-mono text-amber-300">15.17<span class="text-sm font-normal text-slate-400">×</span></div>
+                <div id="propFractionReadout" class="text-xs font-mono text-slate-400 mt-0.5">93.4% fuel</div>
+              </div>
+            </div>
+
+            <!-- Exhaust Velocity -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Exhaust Vel. (vₑ)</span>
+              <div class="mt-1">
+                <div id="exhaustVelReadout" class="text-2xl font-bold font-mono text-emerald-300">3.43 <span class="text-sm font-normal text-slate-400">km/s</span></div>
+                <div id="exhaustVelMReadout" class="text-xs font-mono text-slate-400 mt-0.5">3,432 m/s</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Plugged-in Formula -->
+          <div class="mt-4 px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90 overflow-x-auto">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">Live Calculation</div>
+            <div id="liveFormulaText" class="font-mono text-xs sm:text-sm text-sky-200 whitespace-nowrap">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Card: Diminishing Returns Chart -->
+        <div class="bg-space-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col min-h-[270px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                Diminishing Returns Curve
+              </h2>
+              <p class="text-[11px] text-slate-400">Notice how adding more propellant yields smaller Δv gains as the curve flattens.</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-mono">
+              <span class="flex items-center gap-1.5 text-sky-300">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow shadow-sky-400"></span> Current Rocket
+              </span>
+            </div>
+          </div>
+
+          <!-- Chart Container -->
+          <div class="relative flex-1 w-full min-h-[200px]">
+            <canvas id="deltaVChart"></canvas>
+            <!-- Fallback message if Chart.js fails to load offline -->
+            <div id="chartFallback" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 text-center p-4">
+              Chart.js could not load (check internet connection). Live calculations and simulation still work!
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Card: Destination Milestone Meter -->
+        <div class="bg-space-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Destination Reach Meter
+            </h2>
+            <span id="nextMilestoneHint" class="text-xs font-mono text-sky-300">
+              <!-- Populated dynamically by JS -->
+            </span>
+          </div>
+
+          <!-- Progress Track (0 to 16 km/s scale) -->
+          <div class="relative h-4 bg-slate-950 rounded-full border border-slate-800 overflow-hidden mb-4">
+            <div id="destinationProgressBar"
+              class="h-full rounded-full bg-gradient-to-r from-amber-500 via-sky-400 to-emerald-400 transition-all duration-200 ease-out"
+              style="width: 0%;">
+            </div>
+          </div>
+
+          <!-- 5 Milestone Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="milestoneGrid">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           PANEL 3 (RIGHT): 2D HTML5 CANVAS LAUNCH SIMULATION
+           ================================================================= -->
+      <section class="lg:col-span-4 flex flex-col">
+        <div class="bg-space-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col h-full min-h-[520px] lg:min-h-0">
+          <!-- Sim Header -->
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+              2D Launch Simulation
+            </h2>
+            <span id="simStageIndicator" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+              PAD READY
+            </span>
+          </div>
+
+          <!-- Canvas Wrapper -->
+          <div id="simContainer" class="relative flex-1 w-full rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 min-h-[380px]">
+            <canvas id="simCanvas"></canvas>
+
+            <!-- Top-Left Telemetry Overlay -->
+            <div class="absolute top-3 left-3 bg-slate-950/75 backdrop-blur-sm border border-slate-700/70 rounded-xl px-3 py-2 font-mono text-[11px] space-y-1 pointer-events-none">
+              <div class="flex justify-between gap-4">
+                <span class="text-slate-400">ALTITUDE</span>
+                <span id="hudAltitude" class="text-white font-bold">0.0 km</span>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="text-slate-400">VELOCITY</span>
+                <span id="hudVelocity" class="text-sky-300 font-bold">0.00 km/s</span>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="text-slate-400">FUEL LEFT</span>
+                <span id="hudFuelPct" class="text-amber-300 font-bold">100%</span>
+              </div>
+              <!-- Mini Fuel Gauge Bar -->
+              <div class="w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+                <div id="hudFuelBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-75" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <!-- Dynamic Mission Outcome Status Banner -->
+            <div id="simStatusBanner"
+              class="absolute bottom-3 left-3 right-3 px-3.5 py-2.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-700/80 text-center transition-all duration-300 pointer-events-none">
+              <div id="simBannerTitle" class="text-xs font-bold uppercase tracking-wider text-sky-300">
+                Ready for Liftoff
+              </div>
+              <div id="simBannerSub" class="text-[11px] text-slate-300 mt-0.5">
+                Adjust parameters or click Launch Rocket to test your Δv.
+              </div>
+            </div>
+          </div>
+
+          <!-- Launch & Reset Controls (Outside Canvas) -->
+          <div class="grid grid-cols-3 gap-2.5 mt-4">
+            <button id="launchBtn" type="button"
+              class="col-span-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] shadow-lg shadow-sky-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+              </svg>
+              Launch Rocket
+            </button>
+            <button id="resetBtn" type="button"
+              class="col-span-1 py-3 px-4 rounded-xl font-semibold text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-[0.98] transition-all cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. CONSTANTS, MISSION THRESHOLDS & ENGINE PRESETS
+     * =========================================================================
+     */
+    const G0 = 9.80665; // Standard Earth surface gravity (m/s^2)
+    const PAYLOAD_FRACTION = 0.20; // 20% of dry mass is payload; 80% is jettisonable stage structure
+
+    // Real-world mission Delta-v thresholds (in km/s)
+    const MILESTONES = [
+      { id: 'suborbital', name: 'Suborbital',  short: 'Suborbital', dv: 3.0,  desc: 'Crosses Kármán Line' },
+      { id: 'leo',        name: 'Low Earth Orbit', short: 'LEO',    dv: 9.4,  desc: 'Stable Earth Orbit' },
+      { id: 'gto',        name: 'Geostationary Transfer', short: 'GTO', dv: 11.8, desc: 'High Comms Orbit' },
+      { id: 'lunar',      name: 'Lunar Transfer', short: 'Moon',    dv: 13.5, desc: 'Trans-Lunar Injection' },
+      { id: 'mars',       name: 'Mars Transfer',  short: 'Mars',    dv: 15.0, desc: 'Interplanetary Escape' }
+    ];
+
+    // Real-world engine presets
+    const PRESETS = {
+      srb:    { name: 'Solid Booster',     dryMass: 45, propMass: 450, isp: 250,  stages: 1 },
+      raptor: { name: 'SpaceX Raptor',     dryMass: 60, propMass: 850, isp: 350,  stages: 2 },
+      rs25:   { name: 'RS-25 Hydrolox',    dryMass: 85, propMass: 980, isp: 452,  stages: 2 },
+      ion:    { name: 'Hall Ion Thruster', dryMass: 12, propMass: 18,  isp: 1600, stages: 1 }
+    };
+
+    /**
+     * =========================================================================
+     * 2. APPLICATION STATE
+     * =========================================================================
+     */
+    const state = {
+      dryMass: 60,     // Total dry mass mf (tons)
+      propMass: 850,   // Total propellant mass mp (tons)
+      isp: 350,        // Specific impulse (seconds)
+      stages: 2,       // Number of stages (1, 2, or 3)
+      activePreset: 'raptor',
+      // Computed physics values (updated by calculatePhysics)
+      physics: null
+    };
+
+    /**
+     * =========================================================================
+     * 3. CORE PHYSICS ENGINE: TSIOLKOVSKY ROCKET EQUATION
+     * =========================================================================
+     * Calculates total Delta-v for 1, 2, or 3 stages.
+     * For multi-stage rockets, 80% of dryMass is split equally across stages
+     * and jettisoned after each stage burns out; 20% stays as payload.
+     */
+    function computeRocketPhysics(dryMass, propMass, isp, numStages) {
+      const ve = isp * G0; // Exhaust velocity in m/s
+      const wetMass = dryMass + propMass;
+      const massRatio = wetMass / dryMass;
+
+      // Single-stage reference calculation (used for comparison & staging bonus)
+      const singleStageDv = ve * Math.log(wetMass / dryMass);
+
+      // Multi-stage calculation
+      const stageDetails = [];
+      let totalDv = 0;
+
+      if (numStages === 1) {
+        totalDv = singleStageDv;
+        stageDetails.push({
+          stage: 1,
+          m0: wetMass,
+          mf: dryMass,
+          dv: singleStageDv
+        });
+      } else {
+        const payloadMass = dryMass * PAYLOAD_FRACTION;
+        const totalStructMass = dryMass * (1 - PAYLOAD_FRACTION);
+        const structPerStage = totalStructMass / numStages;
+        const propPerStage = propMass / numStages;
+
+        let currentMass = wetMass;
+
+        for (let i = 1; i <= numStages; i++) {
+          const m0 = currentMass;
+          const mf = currentMass - propPerStage;
+          const stageDv = ve * Math.log(m0 / mf);
+
+          totalDv += stageDv;
+          stageDetails.push({
+            stage: i,
+            m0: m0,
+            mf: mf,
+            dv: stageDv
+          });
+
+          // Jettison spent stage structure before the next stage ignites
+          currentMass = mf - structPerStage;
+        }
+      }
+
+      return {
+        ve,                         // m/s
+        veKm: ve / 1000,            // km/s
+        wetMass,                    // tons
+        massRatio,                  // m0 / mf
+        propFraction: (propMass / wetMass) * 100,
+        totalDv,                    // m/s
+        totalDvKm: totalDv / 1000,  // km/s
+        singleStageDvKm: singleStageDv / 1000,
+        stagingGainKm: (totalDv - singleStageDv) / 1000,
+        stageDetails
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 4. DOM REFERENCES
+     * =========================================================================
+     */
+    const els = {
+      dryMassSlider: document.getElementById('dryMassSlider'),
+      propMassSlider: document.getElementById('propMassSlider'),
+      ispSlider: document.getElementById('ispSlider'),
+      dryMassVal: document.getElementById('dryMassVal'),
+      propMassVal: document.getElementById('propMassVal'),
+      ispVal: document.getElementById('ispVal'),
+      wetMassReadout: document.getElementById('wetMassReadout'),
+      stagingBonusBadge: document.getElementById('stagingBonusBadge'),
+      stageBreakdown: document.getElementById('stageBreakdown'),
+      deltaVKmReadout: document.getElementById('deltaVKmReadout'),
+      deltaVMReadout: document.getElementById('deltaVMReadout'),
+      massRatioReadout: document.getElementById('massRatioReadout'),
+      propFractionReadout: document.getElementById('propFractionReadout'),
+      exhaustVelReadout: document.getElementById('exhaustVelReadout'),
+      exhaustVelMReadout: document.getElementById('exhaustVelMReadout'),
+      liveFormulaText: document.getElementById('liveFormulaText'),
+      destinationProgressBar: document.getElementById('destinationProgressBar'),
+      nextMilestoneHint: document.getElementById('nextMilestoneHint'),
+      milestoneGrid: document.getElementById('milestoneGrid'),
+      presetBtns: document.querySelectorAll('.preset-btn'),
+      stageBtns: document.querySelectorAll('.stage-btn'),
+      // Simulation DOM
+      simContainer: document.getElementById('simContainer'),
+      simCanvas: document.getElementById('simCanvas'),
+      launchBtn: document.getElementById('launchBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      simStageIndicator: document.getElementById('simStageIndicator'),
+      hudAltitude: document.getElementById('hudAltitude'),
+      hudVelocity: document.getElementById('hudVelocity'),
+      hudFuelPct: document.getElementById('hudFuelPct'),
+      hudFuelBar: document.getElementById('hudFuelBar'),
+      simBannerTitle: document.getElementById('simBannerTitle'),
+      simBannerSub: document.getElementById('simBannerSub'),
+      simStatusBanner: document.getElementById('simStatusBanner')
+    };
+
+    /**
+     * =========================================================================
+     * 5. CHART.JS: DIMINISHING RETURNS GRAPH
+     * =========================================================================
+     */
+    let deltaVChart = null;
+
+    function initChart() {
+      try {
+        if (typeof Chart === 'undefined') {
+          document.getElementById('chartFallback').classList.remove('hidden');
+          return;
+        }
+
+        const ctx = document.getElementById('deltaVChart').getContext('2d');
+        deltaVChart = new Chart(ctx, {
+          type: 'scatter',
+          data: {
+            datasets: [
+              {
+                label: 'Current Staging Δv',
+                data: [],
+                showLine: true,
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                borderWidth: 2.5,
+                pointRadius: 0,
+                fill: true,
+                tension: 0.35
+              },
+              {
+                label: '1-Stage Baseline',
+                data: [],
+                showLine: true,
+                borderColor: 'rgba(148, 163, 184, 0.45)',
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false,
+                tension: 0.35
+              },
+              {
+                label: 'Your Rocket',
+                data: [],
+                backgroundColor: '#38bdf8',
+                borderColor: '#ffffff',
+                borderWidth: 2.5,
+                pointRadius: 7,
+                pointHoverRadius: 9
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false, // Instant 60fps feedback while dragging sliders
+            interaction: { mode: 'nearest', intersect: false },
+            plugins: {
+              legend: {
+                display: true,
+                position: 'top',
+                align: 'end',
+                labels: {
+                  color: '#94a3b8',
+                  boxWidth: 12,
+                  font: { family: 'JetBrains Mono', size: 10 }
+                }
+              },
+              tooltip: {
+                backgroundColor: 'rgba(11, 17, 32, 0.95)',
+                borderColor: 'rgba(56, 189, 248, 0.4)',
+                borderWidth: 1,
+                titleFont: { family: 'JetBrains Mono', size: 11 },
+                bodyFont: { family: 'JetBrains Mono', size: 11 },
+                callbacks: {
+                  label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} km/s @ ${ctx.parsed.x} t fuel`
+                }
+              }
+            },
+            scales: {
+              x: {
+                type: 'linear',
+                min: 0,
+                max: 2000,
+                title: {
+                  display: true,
+                  text: 'Propellant Mass (tons)',
+                  color: '#94a3b8',
+                  font: { family: 'Inter', size: 11, weight: '600' }
+                },
+                grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 10 } }
+              },
+              y: {
+                min: 0,
+                suggestedMax: 16,
+                title: {
+                  display: true,
+                  text: 'Total Δv (km/s)',
+                  color: '#94a3b8',
+                  font: { family: 'Inter', size: 11, weight: '600' }
+                },
+                grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 10 } }
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.error('Chart initialization error:', err);
+        document.getElementById('chartFallback').classList.remove('hidden');
+      }
+    }
+
+    function updateChart() {
+      if (!deltaVChart) return;
+
+      const mainCurve = [];
+      const singleCurve = [];
+
+      // Sample 45 points from 1 t to 2000 t propellant to draw a smooth log curve
+      const samplePoints = [1, 10, 25, 50, 80, 120, 180, 250, 350, 450, 600, 750, 900, 1100, 1300, 1500, 1750, 2000];
+      for (const mp of samplePoints) {
+        const res = computeRocketPhysics(state.dryMass, mp, state.isp, state.stages);
+        mainCurve.push({ x: mp, y: Number(res.totalDvKm.toFixed(3)) });
+
+        if (state.stages > 1) {
+          singleCurve.push({ x: mp, y: Number(res.singleStageDvKm.toFixed(3)) });
+        }
+      }
+
+      deltaVChart.data.datasets[0].data = mainCurve;
+      deltaVChart.data.datasets[0].label = `${state.stages}-Stage Δv`;
+      deltaVChart.data.datasets[1].data = state.stages > 1 ? singleCurve : [];
+      deltaVChart.data.datasets[1].hidden = state.stages === 1;
+      deltaVChart.data.datasets[2].data = [
+        { x: state.propMass, y: Number(state.physics.totalDvKm.toFixed(3)) }
+      ];
+
+      // Dynamically adjust Y-axis max so high-Isp ion rockets fit nicely
+      const maxCurveY = mainCurve[mainCurve.length - 1].y;
+      deltaVChart.options.scales.y.suggestedMax = Math.max(16, Math.ceil(maxCurveY / 5) * 5);
+
+      deltaVChart.update();
+    }
+
+    /**
+     * =========================================================================
+     * 6. UI SYNCHRONIZATION & DESTINATION METER
+     * =========================================================================
+     */
+    function updateUI() {
+      // 1. Recompute physics from current state
+      const p = computeRocketPhysics(state.dryMass, state.propMass, state.isp, state.stages);
+      state.physics = p;
+
+      // 2. Sync sliders and numeric badges
+      els.dryMassSlider.value = state.dryMass;
+      els.propMassSlider.value = state.propMass;
+      els.ispSlider.value = state.isp;
+
+      els.dryMassVal.textContent = `${state.dryMass} t`;
+      els.propMassVal.textContent = `${state.propMass} t`;
+      els.ispVal.textContent = `${state.isp} s`;
+      els.wetMassReadout.textContent = `${p.wetMass.toLocaleString()} t`;
+
+      // 3. Staging bonus & per-stage breakdown
+      if (state.stages > 1) {
+        els.stagingBonusBadge.textContent = `+${p.stagingGainKm.toFixed(2)} km/s vs 1-stage`;
+        els.stageBreakdown.innerHTML = p.stageDetails
+          .map(s => `<span>S${s.stage}: +${(s.dv / 1000).toFixed(2)} km/s</span>`)
+          .join('');
+      } else {
+        els.stagingBonusBadge.textContent = 'Single stage (SSTO)';
+        els.stageBreakdown.innerHTML = `<span>S1: ${(p.totalDvKm).toFixed(2)} km/s (All dry mass carried to burnout)</span>`;
+      }
+
+      // 4. Big telemetry readouts
+      els.deltaVKmReadout.innerHTML = `${p.totalDvKm.toFixed(2)} <span class="text-sm font-normal text-sky-300">km/s</span>`;
+      els.deltaVMReadout.textContent = `${Math.round(p.totalDv).toLocaleString()} m/s`;
+      els.massRatioReadout.innerHTML = `${p.massRatio.toFixed(2)}<span class="text-sm font-normal text-slate-400">×</span>`;
+      els.propFractionReadout.textContent = `${p.propFraction.toFixed(1)}% propellant`;
+      els.exhaustVelReadout.innerHTML = `${p.veKm.toFixed(2)} <span class="text-sm font-normal text-slate-400">km/s</span>`;
+      els.exhaustVelMReadout.textContent = `${Math.round(p.ve).toLocaleString()} m/s`;
+
+      // 5. Live plugged-in formula display
+      if (state.stages === 1) {
+        els.liveFormulaText.textContent =
+          `Δv = ${state.isp} × 9.80665 × ln(${p.wetMass} / ${state.dryMass}) = ${Math.round(p.totalDv).toLocaleString()} m/s (${p.totalDvKm.toFixed(2)} km/s)`;
+      } else {
+        const terms = p.stageDetails
+          .map(s => `ln(${s.m0.toFixed(0)}/${s.mf.toFixed(0)})`)
+          .join(' + ');
+        els.liveFormulaText.textContent =
+          `Δv = ${state.isp} × 9.80665 × [ ${terms} ] = ${p.totalDvKm.toFixed(2)} km/s`;
+      }
+
+      // 6. Destination Milestone Meter (capped at 16 km/s visual scale)
+      const pct = Math.min(100, (p.totalDvKm / 16.0) * 100);
+      els.destinationProgressBar.style.width = `${pct}%`;
+
+      const nextM = MILESTONES.find(m => p.totalDvKm < m.dv);
+      if (nextM) {
+        const gap = (nextM.dv - p.totalDvKm).toFixed(2);
+        els.nextMilestoneHint.textContent = `Need +${gap} km/s for ${nextM.short}`;
+      } else {
+        els.nextMilestoneHint.textContent = `All milestones exceeded!`;
+      }
+
+      // Render Milestone badges
+      els.milestoneGrid.innerHTML = MILESTONES.map(m => {
+        const reached = p.totalDvKm >= m.dv;
+        const cardStyle = reached
+          ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-200 shadow-md shadow-emerald-500/10'
+          : 'bg-slate-950/60 border-slate-800 text-slate-500';
+        const dotStyle = reached ? 'bg-emerald-400 shadow shadow-emerald-400' : 'bg-slate-700';
+
+        return `
+          <div class="rounded-xl border p-2.5 transition-all ${cardStyle}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold truncate">${m.short}</span>
+              <span class="w-2 h-2 rounded-full ${dotStyle} shrink-0"></span>
+            </div>
+            <div class="font-mono text-xs font-semibold ${reached ? 'text-white' : 'text-slate-400'}">${m.dv.toFixed(1)} km/s</div>
+          </div>
+        `;
+      }).join('');
+
+      // 7. Highlight active preset & stage buttons
+      els.presetBtns.forEach(btn => {
+        const isActive = btn.dataset.preset === state.activePreset;
+        btn.classList.toggle('border-sky-500/70', isActive);
+        btn.classList.toggle('bg-sky-500/15', isActive);
+        btn.classList.toggle('border-slate-700/80', !isActive);
+        btn.classList.toggle('bg-slate-800/50', !isActive);
+      });
+
+      els.stageBtns.forEach(btn => {
+        const isActive = Number(btn.dataset.stages) === state.stages;
+        btn.classList.toggle('border-sky-400', isActive);
+        btn.classList.toggle('bg-sky-500/20', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('border-slate-700', !isActive);
+        btn.classList.toggle('bg-slate-800/60', !isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+      });
+
+      // 8. Update Chart & idle rocket preview on launchpad
+      updateChart();
+      if (sim.phase === 'idle') {
+        updateSimIdleBanner();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. 2D HTML5 CANVAS LAUNCH SIMULATION
+     * =========================================================================
+     */
+    const sim = {
+      ctx: null,
+      width: 0,
+      height: 0,
+      stars: [],
+      particles: [],
+      droppedStages: [],
+      phase: 'idle', // 'idle' | 'burning' | 'coasting' | 'orbit' | 'escape' | 'falling' | 'landed'
+      time: 0,
+      burnDuration: 7.5, // Total visual burn time in seconds
+      currentStage: 1,
+      totalStages: 2,
+      fuelRemaining: 1.0, // 1.0 -> 0.0
+      altitudeKm: 0,
+      maxAltitudeKm: 0,
+      velocityKmS: 0,
+      targetDvKm: 0,
+      rocketTilt: 0,     // Radians (0 = straight up, PI/2 = horizontal orbit)
+      cameraAltKm: 0,    // Smooth camera altitude tracking
+      screenShake: 0
+    };
+
+    // Generate static starfield with twinkle phases
+    function generateStars() {
+      sim.stars = [];
+      for (let i = 0; i < 110; i++) {
+        sim.stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: Math.random() * 1.6 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 2 + 1
+        });
+      }
+    }
+
+    // Responsive high-DPI canvas resize handler
+    function resizeSimCanvas() {
+      const rect = els.simContainer.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      sim.width = Math.max(240, rect.width);
+      sim.height = Math.max(360, rect.height);
+      els.simCanvas.width = sim.width * dpr;
+      els.simCanvas.height = sim.height * dpr;
+      sim.ctx = els.simCanvas.getContext('2d');
+      sim.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function updateSimIdleBanner() {
+      const dv = state.physics.totalDvKm;
+      let forecast = 'Suborbital Hop (Will fall back to Earth)';
+      if (dv >= 15.0) forecast = 'Capable of Mars Transfer Escape!';
+      else if (dv >= 13.5) forecast = 'Capable of Lunar Transfer Injection!';
+      else if (dv >= 11.8) forecast = 'Capable of Geostationary Transfer Orbit!';
+      else if (dv >= 9.4) forecast = 'Capable of reaching Low Earth Orbit!';
+      else if (dv >= 3.0) forecast = 'Suborbital Spaceflight (Crosses Kármán Line)';
+
+      els.simBannerTitle.textContent = 'Ready on Launchpad';
+      els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-sky-300';
+      els.simBannerSub.textContent = `Projected: ${forecast}`;
+      els.simStageIndicator.textContent = `PAD READY (${state.stages} STG)`;
+    }
+
+    function resetSimulation() {
+      sim.phase = 'idle';
+      sim.time = 0;
+      sim.currentStage = 1;
+      sim.totalStages = state.stages;
+      sim.fuelRemaining = 1.0;
+      sim.altitudeKm = 0;
+      sim.maxAltitudeKm = 0;
+      sim.velocityKmS = 0;
+      sim.rocketTilt = 0;
+      sim.cameraAltKm = 0;
+      sim.screenShake = 0;
+      sim.particles = [];
+      sim.droppedStages = [];
+
+      els.hudAltitude.textContent = '0.0 km';
+      els.hudVelocity.textContent = '0.00 km/s';
+      els.hudFuelPct.textContent = '100%';
+      els.hudFuelBar.style.width = '100%';
+      updateSimIdleBanner();
+    }
+
+    function startLaunch() {
+      resetSimulation();
+      sim.phase = 'burning';
+      sim.totalStages = state.stages;
+      sim.targetDvKm = state.physics.totalDvKm;
+      sim.currentStage = 1;
+      sim.screenShake = 4;
+
+      els.simStageIndicator.textContent = `STAGE 1 / ${sim.totalStages}`;
+      els.simBannerTitle.textContent = 'Liftoff! Main Engine Ignition';
+      els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400';
+      els.simBannerSub.textContent = `Target Δv: ${sim.targetDvKm.toFixed(2)} km/s across ${sim.totalStages} stage(s).`;
+    }
+
+    // Spawn glowing exhaust particles from rocket nozzle
+    function spawnExhaust(x, y, angle, intensity) {
+      const count = Math.ceil(intensity * 5);
+      for (let i = 0; i < count; i++) {
+        const spread = (Math.random() - 0.5) * 0.45;
+        const speed = 70 + Math.random() * 110;
+        const dir = angle + Math.PI / 2 + spread; // Opposite rocket nose
+        sim.particles.push({
+          x: x + (Math.random() - 0.5) * 6,
+          y: y + (Math.random() - 0.5) * 4,
+          vx: Math.cos(dir) * speed,
+          vy: Math.sin(dir) * speed,
+          life: 1.0,
+          decay: 1.6 + Math.random() * 1.4,
+          size: 3 + Math.random() * 4.5,
+          isIon: state.isp >= 1000
+        });
+      }
+    }
+
+    // Update simulation physics step
+    function updateSimulation(dt) {
+      sim.time += dt;
+
+      // Update exhaust particles
+      for (let i = sim.particles.length - 1; i >= 0; i--) {
+        const pt = sim.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= pt.decay * dt;
+        if (pt.life <= 0) sim.particles.splice(i, 1);
+      }
+
+      // Update dropped stage debris tumbling away
+      for (let i = sim.droppedStages.length - 1; i >= 0; i--) {
+        const ds = sim.droppedStages[i];
+        ds.x += ds.vx * dt;
+        ds.y += ds.vy * dt;
+        ds.vy += 45 * dt; // Drifts downward relative to accelerating upper stage
+        ds.angle += ds.vAngle * dt;
+        ds.alpha -= 0.35 * dt;
+        if (ds.alpha <= 0) sim.droppedStages.splice(i, 1);
+      }
+
+      if (sim.phase === 'idle' || sim.phase === 'landed') return;
+
+      if (sim.phase === 'burning') {
+        // Burn progresses over burnDuration seconds
+        const progress = Math.min(1, sim.time / sim.burnDuration);
+        sim.fuelRemaining = Math.max(0, 1 - progress);
+
+        // Check for stage separation events
+        const expectedStage = Math.min(
+          sim.totalStages,
+          Math.floor(progress * sim.totalStages) + 1
+        );
+
+        if (expectedStage > sim.currentStage && progress < 0.99) {
+          // Trigger stage separation visual
+          const rocketScreenPos = getRocketScreenPos();
+          sim.droppedStages.push({
+            x: rocketScreenPos.x,
+            y: rocketScreenPos.y + 18,
+            vx: (Math.random() - 0.5) * 18,
+            vy: 35,
+            angle: sim.rocketTilt,
+            vAngle: (Math.random() > 0.5 ? 1 : -1) * 1.2,
+            alpha: 1.0
+          });
+          sim.currentStage = expectedStage;
+          els.simStageIndicator.textContent = `STAGE ${sim.currentStage} / ${sim.totalStages}`;
+          els.simBannerTitle.textContent = `Stage ${sim.currentStage - 1} Separation!`;
+          els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-sky-300';
+          els.simBannerSub.textContent = `Jettisoned empty tank. Stage ${sim.currentStage} ignited!`;
+        }
+
+        // Smoothly accelerate velocity up to targetDvKm (exponential-like feel of rocket equation)
+        const accelCurve = Math.pow(progress, 1.35);
+        sim.velocityKmS = sim.targetDvKm * accelCurve;
+
+        // Climb altitude proportional to velocity and target outcome
+        const targetPeakAlt = sim.targetDvKm < 3.0
+          ? 25 + sim.targetDvKm * 22
+          : sim.targetDvKm < 9.4
+            ? 105 + (sim.targetDvKm - 3.0) * 30
+            : sim.targetDvKm < 13.5
+              ? 420 + (sim.targetDvKm - 9.4) * 35
+              : 650;
+
+        sim.altitudeKm = targetPeakAlt * Math.pow(progress, 1.6);
+        sim.maxAltitudeKm = Math.max(sim.maxAltitudeKm, sim.altitudeKm);
+
+        // Gravity turn tilt if capable of orbit or escape
+        if (sim.targetDvKm >= 9.4 && progress > 0.35) {
+          const turnProgress = (progress - 0.35) / 0.65;
+          const targetTilt = sim.targetDvKm >= 13.5 ? 0.45 : Math.PI / 2.2;
+          sim.rocketTilt = targetTilt * Math.min(1, turnProgress);
+        } else if (sim.targetDvKm < 9.4 && progress > 0.5) {
+          sim.rocketTilt = 0.2 * ((progress - 0.5) / 0.5);
+        }
+
+        // Screen shake near liftoff
+        sim.screenShake = progress < 0.2 ? (1 - progress / 0.2) * 3.5 : 0;
+
+        // Emit exhaust particles
+        const pos = getRocketScreenPos();
+        const nozzleDist = 26;
+        const nx = pos.x - Math.sin(sim.rocketTilt) * nozzleDist;
+        const ny = pos.y + Math.cos(sim.rocketTilt) * nozzleDist;
+        spawnExhaust(nx, ny, sim.rocketTilt, 1.0);
+
+        // Check for MECO (Main Engine Cutoff)
+        if (progress >= 1) {
+          sim.fuelRemaining = 0;
+          sim.screenShake = 0;
+          evaluatePostBurnOutcome();
+        }
+      } else if (sim.phase === 'falling') {
+        // Suborbital rocket arcs over and falls back toward Earth
+        sim.velocityKmS = Math.max(0, sim.velocityKmS - 2.4 * dt);
+        sim.altitudeKm = Math.max(0, sim.altitudeKm - (45 + sim.maxAltitudeKm * 0.25) * dt);
+        sim.rocketTilt = Math.min(Math.PI * 0.85, sim.rocketTilt + 1.4 * dt);
+
+        if (sim.altitudeKm <= 0) {
+          sim.altitudeKm = 0;
+          sim.velocityKmS = 0;
+          sim.phase = 'landed';
+          els.simStageIndicator.textContent = 'SPLASHDOWN';
+        }
+      } else if (sim.phase === 'orbit') {
+        // Gentle orbital cruise in LEO / GTO
+        sim.altitudeKm += Math.sin(sim.time * 1.5) * 0.15;
+      } else if (sim.phase === 'escape') {
+        // Continuing out into deep space toward Moon / Mars
+        sim.altitudeKm += 35 * dt;
+      }
+
+      // Smooth camera tracking
+      sim.cameraAltKm += (sim.altitudeKm - sim.cameraAltKm) * Math.min(1, dt * 5);
+
+      // Update HUD text readouts
+      els.hudAltitude.textContent = `${sim.altitudeKm.toFixed(1)} km`;
+      els.hudVelocity.textContent = `${sim.velocityKmS.toFixed(2)} km/s`;
+      const fuelPct = Math.round(sim.fuelRemaining * 100);
+      els.hudFuelPct.textContent = `${fuelPct}%`;
+      els.hudFuelBar.style.width = `${fuelPct}%`;
+    }
+
+    function evaluatePostBurnOutcome() {
+      const dv = sim.targetDvKm;
+      if (dv < 3.0) {
+        sim.phase = 'falling';
+        els.simStageIndicator.textContent = 'SUBORBITAL';
+        els.simBannerTitle.textContent = 'Fuel Depleted — Falling Back!';
+        els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-rose-400';
+        els.simBannerSub.textContent = `Reached ${sim.maxAltitudeKm.toFixed(0)} km. Increase Isp, propellant, or stages to reach space.`;
+      } else if (dv < 9.4) {
+        sim.phase = 'falling';
+        els.simStageIndicator.textContent = 'SUBORBITAL SPACE';
+        els.simBannerTitle.textContent = 'Crossed Kármán Line — Not Enough Δv for Orbit';
+        els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400';
+        els.simBannerSub.textContent = `Reached ${sim.maxAltitudeKm.toFixed(0)} km, but orbit requires ~9.4 km/s.`;
+      } else if (dv < 11.8) {
+        sim.phase = 'orbit';
+        els.simStageIndicator.textContent = 'LEO ACHIEVED';
+        els.simBannerTitle.textContent = 'Orbit Achieved: Low Earth Orbit!';
+        els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-emerald-400';
+        els.simBannerSub.textContent = `Cruising stably in LEO with ${dv.toFixed(2)} km/s Δv!`;
+      } else if (dv < 13.5) {
+        sim.phase = 'orbit';
+        els.simStageIndicator.textContent = 'GTO ACHIEVED';
+        els.simBannerTitle.textContent = 'Geostationary Transfer Orbit Achieved!';
+        els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-emerald-400';
+        els.simBannerSub.textContent = `High-energy transfer orbit reached (${dv.toFixed(2)} km/s).`;
+      } else if (dv < 15.0) {
+        sim.phase = 'escape';
+        els.simStageIndicator.textContent = 'LUNAR TRANSFER';
+        els.simBannerTitle.textContent = 'Trans-Lunar Injection Achieved!';
+        els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-sky-300';
+        els.simBannerSub.textContent = `Escaping Earth orbit en route to the Moon (${dv.toFixed(2)} km/s)!`;
+      } else {
+        sim.phase = 'escape';
+        els.simStageIndicator.textContent = 'MARS TRANSFER';
+        els.simBannerTitle.textContent = 'Trans-Mars Injection Achieved!';
+        els.simBannerTitle.className = 'text-xs font-bold uppercase tracking-wider text-emerald-300';
+        els.simBannerSub.textContent = `Interplanetary escape velocity reached (${dv.toFixed(2)} km/s)!`;
+      }
+    }
+
+    function getRocketScreenPos() {
+      const shakeX = sim.screenShake ? (Math.random() - 0.5) * sim.screenShake : 0;
+      const shakeY = sim.screenShake ? (Math.random() - 0.5) * sim.screenShake : 0;
+      // Keep rocket near bottom on pad, then rise to center of canvas during flight
+      const padY = sim.height - 108;
+      const flightY = sim.height * 0.48;
+      const liftT = Math.min(1, sim.cameraAltKm / 40);
+      const y = padY - (padY - flightY) * liftT;
+      return { x: sim.width * 0.5 + shakeX, y: y + shakeY };
+    }
+
+    // Draw procedural rocket (shows remaining stages!)
+    function drawRocket(ctx, x, y, tilt, remainingStages, totalStages) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      // Rocket dimensions scale slightly with remaining stages
+      const bodyW = 14;
+      const stageH = 15;
+      const bodyH = remainingStages * stageH + 10;
+      const topY = -bodyH * 0.55;
+
+      // Fins on bottom stage
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-bodyW / 2, topY + bodyH - 10);
+      ctx.lineTo(-bodyW / 2 - 7, topY + bodyH + 2);
+      ctx.lineTo(-bodyW / 2, topY + bodyH);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(bodyW / 2, topY + bodyH - 10);
+      ctx.lineTo(bodyW / 2 + 7, topY + bodyH + 2);
+      ctx.lineTo(bodyW / 2, topY + bodyH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main cylindrical fuselage
+      const grad = ctx.createLinearGradient(-bodyW / 2, 0, bodyW / 2, 0);
+      grad.addColorStop(0, '#cbd5e1');
+      grad.addColorStop(0.5, '#f8fafc');
+      grad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-bodyW / 2, topY, bodyW, bodyH);
+
+      // Stage separation stripes
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      for (let s = 1; s < remainingStages; s++) {
+        const lineY = topY + 10 + s * stageH;
+        ctx.beginPath();
+        ctx.moveTo(-bodyW / 2, lineY);
+        ctx.lineTo(bodyW / 2, lineY);
+        ctx.stroke();
+      }
+
+      // Nosecone
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-bodyW / 2, topY);
+      ctx.quadraticCurveTo(0, topY - 18, bodyW / 2, topY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Payload window
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.arc(0, topY + 6, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Engine nozzle
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(-4, topY + bodyH);
+      ctx.lineTo(-6, topY + bodyH + 5);
+      ctx.lineTo(6, topY + bodyH + 5);
+      ctx.lineTo(4, topY + bodyH);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Main Canvas Render Function
+    function renderSimulation() {
+      const ctx = sim.ctx;
+      if (!ctx) return;
+
+      const w = sim.width;
+      const h = sim.height;
+      const alt = sim.cameraAltKm;
+
+      // 1. Sky / Atmosphere -> Deep Space Gradient
+      const spaceFactor = Math.min(1, alt / 130); // Fully black space above 130 km
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      const topR = Math.round(5 + (1 - spaceFactor) * 10);
+      const topG = Math.round(8 + (1 - spaceFactor) * 26);
+      const topB = Math.round(18 + (1 - spaceFactor) * 65);
+      const botR = Math.round(8 + (1 - spaceFactor) * 28);
+      const botG = Math.round(14 + (1 - spaceFactor) * 78);
+      const botB = Math.round(30 + (1 - spaceFactor) * 140);
+
+      skyGrad.addColorStop(0, `rgb(${topR}, ${topG}, ${topB})`);
+      skyGrad.addColorStop(1, `rgb(${botR}, ${botG}, ${botB})`);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Twinkling Starfield (brighter as altitude rises)
+      const starVis = 0.25 + spaceFactor * 0.75;
+      for (const st of sim.stars) {
+        const twinkle = 0.55 + 0.45 * Math.sin(sim.time * st.speed + st.phase);
+        // Subtle parallax scroll downward as rocket climbs
+        const sy = ((st.y * h + alt * 0.45) % h + h) % h;
+        ctx.fillStyle = `rgba(226, 232, 240, ${starVis * twinkle})`;
+        ctx.beginPath();
+        ctx.arc(st.x * w, sy, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Distant Destinations (Moon & Mars appear in high space)
+      if (alt > 220) {
+        const celestialAlpha = Math.min(1, (alt - 220) / 180);
+        // Moon (top right)
+        ctx.save();
+        ctx.globalAlpha = celestialAlpha;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(w * 0.80, h * 0.18, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(w * 0.80 - 5, h * 0.18 - 4, 4, 0, Math.PI * 2);
+        ctx.arc(w * 0.80 + 6, h * 0.18 + 5, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText('MOON', w * 0.80 - 13, h * 0.18 + 30);
+
+        // Mars (top left-center if high Delta-v)
+        if (state.physics.totalDvKm >= 13.5) {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.arc(w * 0.22, h * 0.22, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fdba74';
+          ctx.fillText('MARS', w * 0.22 - 12, h * 0.22 + 25);
+        }
+        ctx.restore();
+      }
+
+      // 4. Altitude Reference Lines (Kármán Line @ 100 km, LEO @ 400 km)
+      const pxPerKm = 2.4;
+      const rocketPos = getRocketScreenPos();
+      const markers = [
+        { km: 100, label: 'KÁRMÁN LINE (100 km) — SPACE', color: 'rgba(56, 189, 248, 0.55)' },
+        { km: 400, label: 'LOW EARTH ORBIT (400 km)', color: 'rgba(52, 211, 153, 0.55)' }
+      ];
+
+      markers.forEach(mk => {
+        const lineY = rocketPos.y - (mk.km - alt) * pxPerKm;
+        if (lineY > 20 && lineY < h - 20) {
+          ctx.save();
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = mk.color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, lineY);
+          ctx.lineTo(w, lineY);
+          ctx.stroke();
+
+          ctx.fillStyle = mk.color;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillText(mk.label, 12, lineY - 6);
+          ctx.restore();
+        }
+      });
+
+      // 5. Earth Horizon Curve & Launchpad
+      const earthTopY = (h - 72) + alt * pxPerKm;
+      if (earthTopY < h + 260) {
+        // Atmospheric glow halo
+        const glowGrad = ctx.createRadialGradient(
+          w / 2, earthTopY + 260, 220,
+          w / 2, earthTopY + 260, 310
+        );
+        glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        glowGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(w / 2, earthTopY + 260, 310, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Curved Earth body
+        const earthGrad = ctx.createLinearGradient(0, earthTopY, 0, earthTopY + 120);
+        earthGrad.addColorStop(0, '#0f766e');
+        earthGrad.addColorStop(0.35, '#1e3a8a');
+        earthGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = earthGrad;
+        ctx.beginPath();
+        ctx.arc(w / 2, earthTopY + 260, 260, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.lineTo(w, h + 10);
+        ctx.lineTo(0, h + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Launchpad Concrete Base
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(w / 2 - 30, earthTopY - 4, 60, 8);
+        // Launch Tower
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w / 2 - 26, earthTopY - 46, 10, 42);
+      }
+
+      // 6. Dropped Stages Tumbling Away
+      for (const ds of sim.droppedStages) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ds.alpha);
+        ctx.translate(ds.x, ds.y);
+        ctx.rotate(ds.angle);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-6, -8, 12, 16);
+        ctx.restore();
+      }
+
+      // 7. Exhaust Flame Particles
+      for (const pt of sim.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        if (pt.isIon) {
+          // Electric blue-cyan glow for Hall Ion Thruster
+          ctx.fillStyle = pt.life > 0.5 ? '#7dd3fc' : '#38bdf8';
+        } else {
+          // Hot white -> yellow -> orange chemical rocket plume
+          ctx.fillStyle = pt.life > 0.7 ? '#fef08a' : pt.life > 0.35 ? '#fb923c' : '#ef4444';
+        }
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 8. Draw Active Rocket
+      const remainingStages = Math.max(1, sim.totalStages - sim.currentStage + 1);
+      drawRocket(ctx, rocketPos.x, rocketPos.y, sim.rocketTilt, remainingStages, sim.totalStages);
+    }
+
+    // 60 FPS Animation Loop
+    let lastTimestamp = 0;
+    function animateLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      renderSimulation();
+      requestAnimationFrame(animateLoop);
+    }
+
+    /**
+     * =========================================================================
+     * 8. EVENT LISTENERS & INITIALIZATION
+     * =========================================================================
+     */
+    function bindEvents() {
+      // Sliders: update live on input
+      els.dryMassSlider.addEventListener('input', (e) => {
+        state.dryMass = Number(e.target.value);
+        state.activePreset = null;
+        updateUI();
+      });
+
+      els.propMassSlider.addEventListener('input', (e) => {
+        state.propMass = Number(e.target.value);
+        state.activePreset = null;
+        updateUI();
+      });
+
+      els.ispSlider.addEventListener('input', (e) => {
+        state.isp = Number(e.target.value);
+        state.activePreset = null;
+        updateUI();
+      });
+
+      // Engine Preset Buttons
+      els.presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          state.dryMass = preset.dryMass;
+          state.propMass = preset.propMass;
+          state.isp = preset.isp;
+          state.stages = preset.stages;
+          state.activePreset = btn.dataset.preset;
+          resetSimulation();
+          updateUI();
+        });
+      });
+
+      // Staging Toggle Buttons
+      els.stageBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.stages = Number(btn.dataset.stages);
+          state.activePreset = null;
+          resetSimulation();
+          updateUI();
+        });
+      });
+
+      // Launch & Reset Buttons
+      els.launchBtn.addEventListener('click', startLaunch);
+      els.resetBtn.addEventListener('click', resetSimulation);
+
+      // Keep canvas sharp on window resize
+      window.addEventListener('resize', resizeSimCanvas);
+    }
+
+    // Start everything cleanly after window load
+    window.onload = function () {
+      try {
+        generateStars();
+        resizeSimCanvas();
+        initChart();
+        bindEvents();
+        updateUI();
+        resetSimulation();
+        requestAnimationFrame(animateLoop);
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    };
+  </script>
+</body>
+</html>
